@@ -1,0 +1,14 @@
+# Maxfiy sozlamalar: bot tokeni, admin paroli
+.env
+.env.*
+!.env.example
+
+# Buyurtmalar bazasi (mijozlarning ismi, telefoni, manzili)
+data/
+
+# Boshqalar
+node_modules/
+.claude/
+*.log
+.DS_Store
+Thumbs.db

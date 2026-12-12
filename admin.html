@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Buyurtmalar paneli</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('qd_theme');
+        if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem('qd_lang');
+        if (l) document.documentElement.lang = l;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__in">
+      <a class="logo" href="index.html">
+        <span class="plate logo__plate" aria-hidden="true"></span>
+        <span class="logo__word">Qarsildoq</span>
+      </a>
+      <div class="tools">
+        <div class="lang" role="group" data-i18n-aria="lang.label" aria-label="Til">
+          <button type="button" data-lang="uz" lang="uz">O‘zb</button>
+          <button type="button" data-lang="ru" lang="ru">Рус</button>
+          <button type="button" data-lang="en" lang="en">Eng</button>
+        </div>
+        <button type="button" class="icon-btn theme-btn" id="themeToggle" aria-pressed="false">
+          <svg class="i-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+          <svg class="i-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap adm-main">
+    <div class="adm-head">
+      <div>
+        <h1 data-i18n="adm.title">Buyurtmalar paneli</h1>
+        <p class="adm-note" id="admNote"></p>
+        <p class="adm-tg" id="admTg" hidden></p>
+      </div>
+      <div class="adm-head__actions">
+        <button type="button" class="btn btn--quiet" id="logout" data-i18n="adm.logout" hidden>Chiqish</button>
+        <a class="btn btn--quiet" href="index.html" data-i18n="adm.back">Saytga qaytish</a>
+      </div>
+    </div>
+
+    <form class="adm-login" id="login" hidden>
+      <label for="admPass" data-i18n="adm.login">Admin paroli</label>
+      <p class="adm-note" data-i18n="adm.loginHint"></p>
+      <div class="adm-login__row">
+        <input class="input" id="admPass" type="password" autocomplete="current-password" required>
+        <button class="btn btn--accent" type="submit" data-i18n="adm.loginBtn">Kirish</button>
+      </div>
+      <p class="err" id="loginErr" role="alert" hidden></p>
+    </form>
+
+    <p class="form-err err" id="admAlert" role="alert" hidden></p>
+
+    <div id="board" hidden>
+      <section class="adm-stats" aria-live="polite">
+        <div class="adm-stat"><div class="adm-stat__v" id="stToday">0</div><div class="adm-stat__l" data-i18n="adm.today"></div></div>
+        <div class="adm-stat"><div class="adm-stat__v" id="stRevenue">0</div><div class="adm-stat__l" data-i18n="adm.revenue"></div></div>
+        <div class="adm-stat"><div class="adm-stat__v" id="stActive">0</div><div class="adm-stat__l" data-i18n="adm.active"></div></div>
+      </section>
+
+      <div class="adm-filters" id="filters" role="group" data-i18n-aria="adm.filters" aria-label="Holat bo‘yicha saralash"></div>
+      <div class="adm-list" id="list"></div>
+
+      <p class="adm-clear" id="clearWrap"><button type="button" class="link-btn" id="clearAll" data-i18n="adm.clear">Barcha buyurtmalarni o‘chirish</button></p>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+# Qarsildoq — fast food uchun onlayn buyurtma sayti
+
+## Imkoniyatlar
+
+- **3 til**: o‘zbek, rus, ingliz (O‘zb / Рус / Eng tugmalari). Tanlov eslab qolinadi.
+- **Kun / tun rejimi**: oy/quyosh tugmasi.
+- **Menyu**: 9 bo‘lim, 33 taom, qidiruv.
+- **Savat**: chek ko‘rinishida, yetkazish narxi, minimal buyurtma, bepul yetkazish chegarasi.
+- **Buyurtma berish**: ism, telefon (+998), yetkazib berish yoki olib ketish, vaqt, izoh.
+- **To‘lov**: naqd, karta (kuryer terminali), Click, Payme, Uzum Bank.
+- **Telegram**: har bir buyurtma guruhga keladi. Holatni guruhdagi tugmalar bilan o‘zgartirasiz,
+  mijoz esa uni saytda ko‘rib turadi.
+- **Admin panel** (`admin.html`): buyurtmalar ro‘yxati, holat, to‘lov, bugungi statistika. Parol bilan.
+
+## Ikki xil ishlatish
+
+| Qanday ochilgan | Buyurtmalar qayerga boradi |
+|---|---|
+| `index.html` ni ikki marta bosib ochilsa | Faqat shu brauzer xotirasiga (demo) |
+| `node server.js` orqali ochilsa | Serverga (`data/orders.json`) va Telegram guruhga |
+
+## Telegramni ulash (10 daqiqa)
+
+Kerak: kompyuterda [Node.js](https://nodejs.org) (18 yoki undan yangi).
+
+1. **Bot yarating.** Telegramda `@BotFather` ga `/newbot` yozing, botga nom bering.
+   U bergan **token**ni (masalan `123456789:AA...`) saqlab qo‘ying.
+2. **Guruh yarating** (masalan, "Qarsildoq buyurtmalar"), oshpaz va kassirlarni qo‘shing,
+   keyin botni ham guruhga qo‘shing.
+3. **`.env` faylini yarating.** `.env.example` faylidan nusxa olib, nomini `.env` qiling. Ichiga yozing:
+   - `TELEGRAM_BOT_TOKEN=` ga 1-qadamdagi token
+   - `ADMIN_PASSWORD=` ga admin panel uchun o‘zingiz o‘ylagan parol
+4. **Serverni ishga tushiring** (shu papkada):
+
+   ```powershell
+   node server.js
+   ```
+
+5. **Guruh ID sini bilib oling.** Guruhga `/id` deb yozing. Bot raqamni javob qiladi
+   (masalan `-1001234567890`). Uni `.env` ga `TELEGRAM_CHAT_ID=` qilib yozing.
+6. Serverni to‘xtating (`Ctrl+C`) va qayta ishga tushiring.
+7. Brauzerda `http://localhost:3000` ni ochib, sinov buyurtma bering. Guruhga xabar keladi:
+
+   ```
+   🆕 Buyurtma #1001 · 🛵 Yetkazib berish
+   👤 Aziz
+   📞 +998 90 123 45 67
+   📍 Chilonzor 9-kvartal, 14-uy
+   ⏰ Imkon qadar tez
+
+   1 × Lavash kombo — 52 000 so‘m
+   2 × Klassik lavash — 64 000 so‘m
+   Jami: 126 000 so‘m
+   💳 Naqd pul: qabul qilishda to‘lanadi
+
+   Holat: Qabul qilindi
+   [👨‍🍳 Tayyorlanmoqda] [🛵 Kuryer yo‘lda] [✅ Yetkazildi]
+   [💰 To‘landi] [✖️ Bekor qilish]
+   ```
+
+   Tugma bosilganda xabar yangilanadi, mijoz saytida holat o‘zgaradi.
+
+Admin panel: `http://localhost:3000/admin.html` (`.env` dagi parol bilan).
+
+## Xavfsizlik
+
+- Bot tokeni faqat `.env` da, serverda turadi. Uni `js/` fayllariga **yozmang**, aks holda
+  saytga kirgan har kim botingizni boshqara oladi.
+- Narxlar serverda menyudan qayta hisoblanadi, mijoz brauzerda narxni o‘zgartira olmaydi.
+- Bitta manzildan 10 daqiqada 10 tadan ortiq buyurtma qabul qilinmaydi (spamdan himoya).
+- Guruhdagi tugmalar faqat `TELEGRAM_CHAT_ID` dagi guruhdan ishlaydi.
+
+## Internetga chiqarish
+
+Mijozlar saytga kira olishi uchun server internetda turishi kerak (VPS yoki Node.js hosting).
+`.env` da `HOST=0.0.0.0` qiling, domen ulang va HTTPS yoqing (masalan, Caddy yoki nginx orqali).
+Bot internetga o‘zi ulanadi (webhook shart emas).
+
+## Sozlash
+
+| Fayl | Nima o‘zgartiriladi |
+|---|---|
+| `js/config.js` | Restoran nomi, telefon, manzil, ish vaqti, yetkazish narxi, to‘lov tizimlari |
+| `js/menu.js` | Taomlar, narxlar, tavsiflar (3 tilda) |
+| `js/i18n.js` | Saytdagi matnlar (3 tilda) |
+| `css/style.css` | Ranglar va dizayn |
+| `.env` | Telegram token, guruh ID, admin paroli |
+
+Menyu yoki narx o‘zgarsa, serverni qayta ishga tushirish shart emas: yangi buyurtmada o‘zi o‘qiydi.
+
+## Hali qilinmagan
+
+- **Click / Payme / Uzum** merchant ma’lumotlari kiritilmagan, to‘lov demo rejimda (pul yechilmaydi).
+  Telegram xabarida bu "DEMO" deb ko‘rinadi. Haqiqiy to‘lov uchun merchant shartnomasi va
+  to‘lov tasdig‘ini (callback) qabul qiluvchi qism kerak.
+- Telefon raqam va manzil namuna. O‘zingiznikini `js/config.js` da yozing.
