@@ -81,6 +81,8 @@ window.QD_I18N = {
     'err.server': 'Buyurtmani yuborib bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring yoki qo‘ng‘iroq qiling: {phone}',
     'err.rate': 'Qisqa vaqtda juda ko‘p buyurtma yuborildi. Birozdan so‘ng urinib ko‘ring yoki qo‘ng‘iroq qiling: {phone}',
     'co.sending': 'Yuborilmoqda…',
+    'co.demo': 'Demo rejim: bu buyurtma restoranga yuborilmaydi va ovqat yetkazilmaydi.',
+    'done.demo': 'Demo rejim: buyurtma faqat shu brauzerda saqlandi, restoranga yuborilmadi.',
 
     'pay.cash': 'Naqd pul',
     'pay.cashD': 'Kuryerga yoki kassada',
@@ -259,6 +261,8 @@ window.QD_I18N = {
     'err.server': 'Не удалось отправить заказ. Проверьте интернет и попробуйте ещё раз или позвоните: {phone}',
     'err.rate': 'Слишком много заказов за короткое время. Попробуйте чуть позже или позвоните: {phone}',
     'co.sending': 'Отправляем…',
+    'co.demo': 'Демо-режим: этот заказ не отправляется в ресторан, еду не доставят.',
+    'done.demo': 'Демо-режим: заказ сохранён только в этом браузере и не отправлен в ресторан.',
 
     'pay.cash': 'Наличные',
     'pay.cashD': 'Курьеру или на кассе',
@@ -437,6 +441,8 @@ window.QD_I18N = {
     'err.server': 'Couldn’t send the order. Check your connection and try again, or call {phone}',
     'err.rate': 'Too many orders in a short time. Try again shortly, or call {phone}',
     'co.sending': 'Sending…',
+    'co.demo': 'Demo mode: this order is not sent to the restaurant and no food will be delivered.',
+    'done.demo': 'Demo mode: the order was saved only in this browser and was not sent to the restaurant.',
 
     'pay.cash': 'Cash',
     'pay.cashD': 'To the courier or at the counter',

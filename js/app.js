@@ -380,6 +380,7 @@
       </fieldset>
       ${field('comment', t('co.comment'), `<textarea class="input" id="f-comment" name="comment" rows="2" placeholder="${esc(t('co.commentPh'))}">${esc(d.comment)}</textarea>`)}
       <div class="summary" id="coSummary"></div>
+      ${serverOn === false ? `<p class="pay__demo">${esc(t('co.demo'))}</p>` : ''}
       <p class="err form-err" id="coErr" role="alert" hidden></p>
       <button class="btn btn--accent btn--block btn--split" type="submit" id="coSubmit"></button>
     </form>`;
@@ -575,6 +576,7 @@
 
   /* ---------- Server rejimida buyurtma holatini kuzatish ---------- */
   let trackTimer = null;
+  let serverOn = null; // null: hali tekshirilmoqda, false: demo (masalan, GitHub Pages)
   async function startTracking() {
     const server = await QD.detectServer();
     if (!server.on || trackTimer) return;
@@ -756,7 +758,8 @@
         <div class="rt rt--total"><span>${esc(t('cart.total'))}</span><span>${money(o.total)}</span></div>
         <div class="rt"><span>${esc(payLine)}</span></div>
       </div>
-      ${!cancelled && !finished ? `<p class="done__note">${esc(t('done.live'))}</p>` : ''}
+      ${!o.token ? `<p class="pay__demo done__demo">${esc(t('done.demo'))}</p>` : ''}
+      ${!cancelled && !finished && o.token ? `<p class="done__note">${esc(t('done.live'))}</p>` : ''}
       <button type="button" class="btn btn--accent btn--block" data-modal-close>${esc(t('done.close'))}</button>
       ${cancelled ? '' : `<p class="done__call">${t('done.call', { phone: phoneLink })}</p>`}
     </div>`;
@@ -925,6 +928,13 @@
   renderCartUI();
   renderOrderBar();
   setHeights();
+  QD.detectServer().then((s) => {
+    serverOn = s.on;
+    if (!s.on && el.modal.open && co.view === 'form') {
+      const sum = el.coBody.querySelector('#coSummary');
+      if (sum && !el.coBody.querySelector('.pay__demo')) sum.insertAdjacentHTML('afterend', `<p class="pay__demo">${esc(t('co.demo'))}</p>`);
+    }
+  });
   startTracking();
 
   QD.onLang(() => {

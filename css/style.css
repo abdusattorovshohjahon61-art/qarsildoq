@@ -533,6 +533,7 @@ textarea.input { height: auto; min-height: 84px; padding: 12px 14px; resize: ver
 .done__num { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.2rem, 1.6rem + 2vw, 2.9rem); line-height: 1.05; letter-spacing: -.04em; }
 .done__eta { margin: 4px 0 0; font-weight: 600; }
 .done__note { margin: 0 0 16px; color: var(--ink-soft); font-size: .92rem; }
+.done__demo { margin: 0 0 16px; }
 .done__cancel { margin: 16px 0; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--warn) 14%, transparent); font-weight: 600; }
 .done__call { margin: 12px 0 0; text-align: center; color: var(--ink-soft); font-size: .92rem; }
 .done__call a { color: var(--ink); font-weight: 600; }
