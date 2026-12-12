@@ -126,6 +126,7 @@ function adminOrder(o) {
   const copy = Object.assign({}, o, { tgSent: Boolean(o.tg) });
   delete copy.token;
   delete copy.tg;
+  delete copy.tgVenue;
   return copy;
 }
 
@@ -162,6 +163,15 @@ function createOrder(body) {
   const landmark = type === 'delivery' ? clean(body.landmark, 200) : '';
   if (type === 'delivery' && !address) throw new HttpError(400, 'address');
 
+  // Xaritada belgilangan yetkazish nuqtasi (ixtiyoriy: xarita yuklanmagan bo‘lishi mumkin)
+  let location = null;
+  if (type === 'delivery' && body.location != null) {
+    const { lat, lng } = body.location;
+    if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng) ||
+        Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new HttpError(400, 'location');
+    location = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+  }
+
   const when = body.when === 'later' ? 'later' : 'asap';
   const time = when === 'later' ? String(body.time || '') : '';
   if (when === 'later' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new HttpError(400, 'time');
@@ -189,7 +199,7 @@ function createOrder(body) {
     status: 'new', pay, demo,
     items, subtotal, deliveryFee, total: subtotal + deliveryFee,
     customer: { name, phone },
-    type, address, landmark, when, time, payment,
+    type, address, landmark, location, when, time, payment,
     comment: clean(body.comment, 500),
     lang: ['uz', 'ru', 'en'].includes(body.lang) ? body.lang : 'uz',
     createdAt: now, updatedAt: now
@@ -230,7 +240,9 @@ const TGS = {
     paid: 'to‘langan', paidDemo: 'to‘langan (DEMO: pul yechilmagan)', pending: 'to‘lov tasdig‘i kutilmoqda',
     due: 'qabul qilishda to‘lanadi', markPaid: '💰 To‘landi', cancel: '✖️ Bekor qilish', by: '{name} o‘zgartirdi',
     chatId: 'Bu chatning ID raqami: {id}\n\n.env fayliga shunday yozing:\nTELEGRAM_CHAT_ID={id}\n\nKeyin serverni qayta ishga tushiring.',
-    done: 'Holat: {status}', notAllowed: 'Bu chatdan boshqarish mumkin emas', notFound: 'Buyurtma topilmadi', admin: 'Admin panel'
+    done: 'Holat: {status}', notAllowed: 'Bu chatdan boshqarish mumkin emas', notFound: 'Buyurtma topilmadi', admin: 'Admin panel',
+    onMap: 'Xaritada', yandex: '🗺 Yandex xarita', google: '🧭 Google Maps',
+    noPin: '⚠️ Xaritada belgilanmagan: mijozga qo‘ng‘iroq qilib aniqlang'
   },
   ru: {
     order: 'Заказ', delivery: 'Доставка', pickup: 'Самовывоз', landmark: 'Ориентир',
@@ -238,7 +250,9 @@ const TGS = {
     paid: 'оплачен', paidDemo: 'оплачен (ДЕМО: деньги не списаны)', pending: 'ждём подтверждения оплаты',
     due: 'оплата при получении', markPaid: '💰 Оплачен', cancel: '✖️ Отменить', by: 'изменил(а) {name}',
     chatId: 'ID этого чата: {id}\n\nДобавьте в файл .env строку:\nTELEGRAM_CHAT_ID={id}\n\nи перезапустите сервер.',
-    done: 'Статус: {status}', notAllowed: 'Из этого чата управлять нельзя', notFound: 'Заказ не найден', admin: 'Панель заказов'
+    done: 'Статус: {status}', notAllowed: 'Из этого чата управлять нельзя', notFound: 'Заказ не найден', admin: 'Панель заказов',
+    onMap: 'На карте', yandex: '🗺 Яндекс Карты', google: '🧭 Google Maps',
+    noPin: '⚠️ Точка на карте не отмечена: уточните у клиента по телефону'
   },
   en: {
     order: 'Order', delivery: 'Delivery', pickup: 'Pickup', landmark: 'Landmark',
@@ -246,7 +260,9 @@ const TGS = {
     paid: 'paid', paidDemo: 'paid (DEMO: no money charged)', pending: 'awaiting payment confirmation',
     due: 'pay on receipt', markPaid: '💰 Paid', cancel: '✖️ Cancel', by: 'changed by {name}',
     chatId: 'This chat ID is {id}\n\nAdd this line to your .env file:\nTELEGRAM_CHAT_ID={id}\n\nthen restart the server.',
-    done: 'Status: {status}', notAllowed: 'This chat can’t manage orders', notFound: 'Order not found', admin: 'Orders panel'
+    done: 'Status: {status}', notAllowed: 'This chat can’t manage orders', notFound: 'Order not found', admin: 'Orders panel',
+    onMap: 'On the map', yandex: '🗺 Yandex Maps', google: '🧭 Google Maps',
+    noPin: '⚠️ No map pin: call the customer to confirm the address'
   }
 };
 const S = () => TGS[TG.lang];
@@ -272,6 +288,9 @@ function orderText(o) {
   if (o.type === 'delivery') {
     lines.push(`📍 ${escHtml(o.address)}`);
     if (o.landmark) lines.push(`🧭 ${s.landmark}: ${escHtml(o.landmark)}`);
+    const ml = mapLinks(o.location);
+    if (ml) lines.push(`🗺 ${s.onMap}: <a href="${escHtml(ml.yandex)}">Yandex</a> · <a href="${escHtml(ml.google)}">Google</a>`);
+    else lines.push(s.noPin);
   }
   lines.push(`⏰ ${o.when === 'later' ? s.at.replace('{time}', o.time) : s.asap}`);
   if (o.comment) lines.push(`💬 ${s.comment}: ${escHtml(o.comment)}`);
@@ -288,11 +307,23 @@ function orderText(o) {
   return lines.join('\n');
 }
 
+function mapLinks(loc) {
+  if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) return null;
+  return {
+    yandex: `https://yandex.uz/maps/?pt=${loc.lng},${loc.lat}&z=17&l=map`,
+    google: `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`
+  };
+}
+
 function orderKeyboard(o) {
   if (o.status === 'done' || o.status === 'cancelled') return { inline_keyboard: [] };
   const flow = statusFlow(o.type);
   const next = flow.slice(flow.indexOf(o.status) + 1);
-  const rows = next.map((st) => [{ text: `${STATUS_ICON[st]} ${statusLabel(st, o.type)}`, callback_data: `st:${o.id}:${st}` }]);
+  const rows = [];
+  // Kuryer uchun: manzilni bir bosishda xaritada ochish
+  const ml = o.type === 'delivery' ? mapLinks(o.location) : null;
+  if (ml) rows.push([{ text: S().yandex, url: ml.yandex }, { text: S().google, url: ml.google }]);
+  rows.push(...next.map((st) => [{ text: `${STATUS_ICON[st]} ${statusLabel(st, o.type)}`, callback_data: `st:${o.id}:${st}` }]));
   const last = [];
   if (o.pay !== 'paid') last.push({ text: S().markPaid, callback_data: `pay:${o.id}` });
   last.push({ text: S().cancel, callback_data: `st:${o.id}:cancelled` });
@@ -335,6 +366,34 @@ async function sendOrderToTelegram(order) {
   } finally {
     sending.delete(order.id);
   }
+  if (order.tg) await sendVenueToTelegram(order);
+}
+
+/*
+  Xaritadagi nuqtani buyurtma xabariga javob qilib yuborish.
+  Telegram uni xarita sifatida ko‘rsatadi: kuryer bosib, yo‘nalish oladi.
+*/
+const sendingVenue = new Set();
+async function sendVenueToTelegram(order) {
+  if (!tgReady() || !order.tg || !order.location || order.tgVenue || sendingVenue.has(order.id)) return;
+  sendingVenue.add(order.id);
+  try {
+    const place = [order.address, order.landmark].filter(Boolean).join(', ');
+    const msg = await tg('sendVenue', {
+      chat_id: order.tg.chatId,
+      latitude: order.location.lat,
+      longitude: order.location.lng,
+      title: `${S().order} #${order.id} · ${order.customer.name}`.slice(0, 100),
+      address: (place || order.customer.phone).slice(0, 200),
+      reply_parameters: { message_id: order.tg.messageId, allow_sending_without_reply: true }
+    });
+    order.tgVenue = msg.message_id;
+    save();
+  } catch (e) {
+    console.error(`#${order.id} xaritadagi nuqta Telegramga yuborilmadi (qayta urinadi):`, e.message);
+  } finally {
+    sendingVenue.delete(order.id);
+  }
 }
 
 async function updateTelegramMessage(order) {
@@ -358,6 +417,7 @@ setInterval(() => {
   if (!tgReady()) return;
   const since = Date.now() - 24 * 3600 * 1000;
   orders.filter((o) => !o.tg && o.createdAt > since).forEach(sendOrderToTelegram);
+  orders.filter((o) => o.tg && o.location && !o.tgVenue && o.createdAt > since).forEach(sendVenueToTelegram);
 }, 60 * 1000).unref();
 
 async function handleUpdate(u) {

@@ -10,6 +10,7 @@
   const byId = Object.fromEntries(window.QD_MENU.items.map((i) => [i.id, i]));
   const $ = (s) => document.querySelector(s);
   const KEY_STORE = 'qd_admin_key';
+  const mapLinks = (loc) => (window.QDMap && loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng) ? QDMap.links(loc) : null);
 
   const FILTERS = ['all', 'new', 'cooking', 'onway', 'done', 'cancelled'];
   const state = {
@@ -161,6 +162,9 @@
         <div class="ord__name">${esc(o.customer.name)}</div>
         <p class="ord__line"><a href="tel:${esc(tel)}">${esc(o.customer.phone)}</a></p>
         ${o.type === 'delivery' ? `<p class="ord__line">${esc(o.address)}</p>` : ''}
+        ${o.type === 'delivery' && mapLinks(o.location) ? `<p class="ord__line ord__map">${esc(t('adm.map'))}
+          <a href="${esc(mapLinks(o.location).yandex)}" target="_blank" rel="noopener">Yandex</a>
+          <a href="${esc(mapLinks(o.location).google)}" target="_blank" rel="noopener">Google</a></p>` : ''}
         ${o.landmark ? `<p class="ord__line">${esc(t('adm.landmark'))}: ${esc(o.landmark)}</p>` : ''}
         <p class="ord__line">${esc(when)}</p>
         ${o.comment ? `<p class="ord__line">${esc(t('adm.comment'))}: ${esc(o.comment)}</p>` : ''}

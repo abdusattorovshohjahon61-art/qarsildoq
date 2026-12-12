@@ -477,6 +477,39 @@ textarea.input { height: auto; min-height: 84px; padding: 12px 14px; resize: ver
 .seg input:focus-visible + label { outline: 3px solid var(--mustard); }
 .pickup-note { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); font-weight: 500; }
 
+/* Xaritada yetkazish nuqtasi */
+.field__label { font-weight: 500; font-size: .93rem; }
+.map { position: relative; height: 270px; border-radius: 18px; overflow: hidden; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); isolation: isolate; }
+.map:has(.map__canvas[aria-invalid="true"]) { box-shadow: inset 0 0 0 2px var(--warn); }
+.map__canvas { position: absolute; inset: 0; z-index: 0; font: inherit; background: var(--surface-2); }
+.map__canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.map__pin { position: absolute; left: 50%; top: 50%; z-index: 2; width: 34px; height: 44px; margin: -43px 0 0 -17px; pointer-events: none; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .3)); transition: transform .18s ease; }
+.map__pin path { fill: var(--chili); stroke: #fff; stroke-width: 2; }
+.map__pin circle { fill: #fff; }
+.map__dot { position: absolute; left: 50%; top: 50%; z-index: 1; width: 10px; height: 4px; margin: -2px 0 0 -5px; border-radius: 50%; background: rgb(0 0 0 / .35); pointer-events: none; transition: transform .18s ease, opacity .18s ease; }
+.map.is-moving .map__pin { transform: translateY(-10px); }
+.map.is-moving .map__dot { transform: scale(1.6); opacity: .5; }
+.map:not(.is-set) .map__pin path { fill: color-mix(in srgb, var(--chili) 55%, var(--ink-soft)); }
+.map.is-failed .map__pin, .map.is-failed .map__dot { display: none; }
+.map__msg { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; margin: 0; padding: 20px; text-align: center; color: var(--ink-soft); font-size: .92rem; background: var(--surface-2); }
+.map__hint { margin: 0; color: var(--ink-soft); font-size: .87rem; }
+.map__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-height: 40px; }
+.map__status { font-size: .9rem; font-weight: 500; color: var(--ink-soft); }
+.map__status.is-set { color: var(--ok); }
+.map__status.is-set::before { content: "✓ "; }
+.map__locate { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.map__locate svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.map__locate:disabled { opacity: .6; cursor: progress; }
+/* Leaflet elementlarini sayt uslubiga moslash */
+.map .leaflet-bar { border: 0; box-shadow: 0 2px 8px rgb(0 0 0 / .18); border-radius: 12px; overflow: hidden; }
+.map .leaflet-bar a { width: 34px; height: 34px; line-height: 34px; background: var(--surface); color: var(--ink); border-color: var(--line); }
+.map .leaflet-bar a:hover { background: var(--surface-2); }
+.map .leaflet-control-attribution { font-size: 10px; background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--ink-soft); }
+.map .leaflet-control-attribution a { color: inherit; }
+[data-theme="dark"] .map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9); }
+@media (prefers-reduced-motion: reduce) { .map__pin, .map__dot { transition: none; } }
+.ord__map { display: inline-flex; gap: 10px; flex-wrap: wrap; }
+
 .paygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 .payopt { position: relative; }
 .payopt input { position: absolute; opacity: 0; pointer-events: none; }

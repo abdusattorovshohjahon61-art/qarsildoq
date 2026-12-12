@@ -24,6 +24,13 @@ window.QD_CONFIG = {
   etaMinutes: 35,           // yetkazishning taxminiy vaqti
   pickupMinutes: 20,        // olib ketish uchun tayyorlash vaqti
 
+  // Xarita: mijoz yetkazish nuqtasini belgilaydi. Xarita shu joydan ochiladi.
+  map: {
+    center: [41.311151, 69.279737], // Toshkent markazi (kenglik, uzunlik)
+    zoom: 12,
+    requirePin: true                // yetkazib berishda pin majburiy
+  },
+
   /*
     To‘lov tizimlari.
     Merchant ma’lumotlari bo‘sh bo‘lsa, sayt DEMO rejimda ishlaydi (pul yechilmaydi).

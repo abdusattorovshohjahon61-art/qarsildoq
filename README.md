@@ -62,6 +62,26 @@ Kerak: kompyuterda [Node.js](https://nodejs.org) (18 yoki undan yangi).
 
 Admin panel: `http://localhost:3000/admin.html` (`.env` dagi parol bilan).
 
+### Buyurtmalar rahbarning (CEO) shaxsiy chatiga kelsin desangiz
+
+Guruh o‘rniga botning o‘zini oching va **Start** ni bosing (yoki `/id` yozing). Bot shu chatning ID sini
+beradi. Uni `TELEGRAM_CHAT_ID=` ga yozing. Shunda buyurtmalar va holat tugmalari faqat rahbarga keladi.
+Rahbar, oshpaz va kuryerlar birga ko‘rishi uchun esa guruhdan foydalaning.
+
+### Xaritadagi manzil
+
+Mijoz yetkazib berishni tanlasa, buyurtma oynasida xarita chiqadi. U xaritani surib yoki joyni bosib
+qizil pinni o‘z eshigiga qo‘yadi, yoki **Mening joylashuvim** tugmasini bosadi.
+Telegramga buyurtma bilan birga quyidagilar keladi:
+
+- buyurtma xabariga javob tariqasida **xaritadagi nuqta**. Uni bosgan kuryer Telegramning o‘zida yo‘nalish oladi;
+- **🗺 Yandex xarita** va **🧭 Google Maps** tugmalari, ular nuqtani navigatorda ochadi.
+
+Xarita yuklanmasa (internet sekin bo‘lsa), mijoz manzilni matn bilan yozadi. Shunda xabarda
+"⚠️ Xaritada belgilanmagan" deb yoziladi. Pinni majburiy qilmaslik uchun `js/config.js` da
+`requirePin: false` qiling, xarita ochiladigan shaharni o‘zgartirish uchun `center` ni o‘zgartiring.
+Xarita OpenStreetMap asosida ishlaydi, kalit yoki to‘lov kerak emas.
+
 ## Xavfsizlik
 
 - Bot tokeni faqat `.env` da, serverda turadi. Uni `js/` fayllariga **yozmang**, aks holda

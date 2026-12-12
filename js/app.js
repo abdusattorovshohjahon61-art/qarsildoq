@@ -312,7 +312,7 @@
   const co = {
     view: 'form',
     data: Object.assign({
-      name: '', phone: '+998 ', type: 'delivery', address: '', landmark: '',
+      name: '', phone: '+998 ', type: 'delivery', address: '', landmark: '', location: null,
       when: 'asap', time: '', payment: METHODS[0] || 'cash', comment: ''
     }, loadCustomer()),
     draft: null,
@@ -323,9 +323,102 @@
   if (!METHODS.includes(co.data.payment)) co.data.payment = METHODS[0] || 'cash';
 
   function saveCustomer() {
-    const { name, phone, address, landmark, type, payment } = co.data;
-    QD.write(CUSTOMER_KEY, JSON.stringify({ name, phone, address, landmark, type, payment }));
+    const { name, phone, address, landmark, location, type, payment } = co.data;
+    QD.write(CUSTOMER_KEY, JSON.stringify({ name, phone, address, landmark, location, type, payment }));
   }
+
+  /* ---------- Xaritada yetkazish nuqtasi ---------- */
+  const MAPCFG = Object.assign({ center: [41.311151, 69.279737], zoom: 12, requirePin: true }, C.map);
+  const validLoc = (l) => l && Number.isFinite(l.lat) && Number.isFinite(l.lng);
+  if (!validLoc(co.data.location)) co.data.location = null;
+  let mapInst = null;
+  let mapState = 'idle'; // idle | loading | ready | failed
+
+  function unmountMap() {
+    if (mapInst) mapInst.destroy();
+    mapInst = null;
+    mapState = 'idle';
+  }
+  function mountMap() {
+    const box = el.coBody.querySelector('#mapBox');
+    if (!box || !window.QDMap) return;
+    unmountMap();
+    mapInst = QDMap.mount(box, {
+      value: co.data.location,
+      center: MAPCFG.center,
+      zoom: MAPCFG.zoom,
+      onChange: (loc) => {
+        co.data.location = loc;
+        clearFieldError('location');
+        updateMapUI();
+      },
+      onState: (s) => { mapState = s; updateMapUI(); }
+    });
+  }
+  function updateMapUI() {
+    const box = el.coBody.querySelector('#mapBox');
+    if (!box) return;
+    const set = Boolean(co.data.location);
+    const failed = mapState === 'failed';
+    box.classList.toggle('is-set', set);
+    box.classList.toggle('is-failed', failed);
+    const msg = el.coBody.querySelector('#mapMsg');
+    msg.hidden = mapState === 'ready';
+    msg.textContent = t(failed ? 'co.mapFail' : 'co.mapLoading');
+    el.coBody.querySelector('#mapHint').hidden = failed;
+    el.coBody.querySelector('#mapLocate').hidden = mapState !== 'ready' || !('geolocation' in navigator);
+    const status = el.coBody.querySelector('#mapStatus');
+    status.textContent = failed ? '' : t(set ? 'co.mapSet' : 'co.mapNone');
+    status.classList.toggle('is-set', set);
+  }
+  function clearFieldError(name) {
+    const input = el.coBody.querySelector(`#f-${name}`);
+    const p = el.coBody.querySelector(`#e-${name}`);
+    if (input) input.removeAttribute('aria-invalid');
+    if (p) p.hidden = true;
+  }
+  function showFieldError(name, msg) {
+    const p = el.coBody.querySelector(`#e-${name}`);
+    if (!p) return;
+    p.textContent = msg;
+    p.hidden = false;
+  }
+  const mapField = (d) => `
+    <div class="field field--map">
+      <span class="field__label" id="l-location">${esc(t('co.map'))}</span>
+      <div class="map${d.location ? ' is-set' : ''}" id="mapBox">
+        <div class="map__canvas" id="f-location" tabindex="-1" aria-labelledby="l-location" aria-describedby="mapHint e-location"></div>
+        <span class="map__dot" aria-hidden="true"></span>
+        <svg class="map__pin" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 42.5S3.5 27.4 3.5 17a13.5 13.5 0 1 1 27 0c0 10.4-13.5 25.5-13.5 25.5z"/><circle cx="17" cy="17" r="5.5"/></svg>
+        <p class="map__msg" id="mapMsg">${esc(t('co.mapLoading'))}</p>
+      </div>
+      <p class="map__hint" id="mapHint">${esc(t('co.mapHint'))}</p>
+      <div class="map__bar">
+        <span class="map__status" id="mapStatus" aria-live="polite"></span>
+        <button type="button" class="btn btn--quiet map__locate" id="mapLocate" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>
+          <span>${esc(t('co.locate'))}</span>
+        </button>
+      </div>
+      <p class="err" id="e-location" hidden></p>
+    </div>`;
+
+  el.coBody.addEventListener('click', (e) => {
+    const b = e.target.closest('#mapLocate');
+    if (!b || !navigator.geolocation) return;
+    const status = el.coBody.querySelector('#mapStatus');
+    b.disabled = true;
+    status.textContent = t('co.locating');
+    clearFieldError('location');
+    navigator.geolocation.getCurrentPosition((pos) => {
+      b.disabled = false;
+      if (mapInst) mapInst.goTo(pos.coords.latitude, pos.coords.longitude);
+    }, (err) => {
+      b.disabled = false;
+      updateMapUI();
+      showFieldError('location', t(err.code === 1 ? 'err.geoDenied' : 'err.geoFail'));
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  });
 
   function phoneDigits(v) {
     let d = String(v).replace(/\D/g, '');
@@ -362,6 +455,7 @@
         <legend>${esc(t('co.how'))}</legend>
         <div class="seg">${radio('type', 'delivery', t('co.delivery'), d.type)}${radio('type', 'pickup', t('co.pickup'), d.type)}</div>
         <div class="when-delivery"${d.type === 'pickup' ? ' hidden' : ''}>
+          ${mapField(d)}
           ${field('address', t('co.address'), `<input class="input" id="f-address" name="address" autocomplete="street-address" placeholder="${esc(t('co.addressPh'))}" value="${esc(d.address)}">`)}
           ${field('landmark', t('co.landmark'), `<input class="input" id="f-landmark" name="landmark" placeholder="${esc(t('co.landmarkPh'))}" value="${esc(d.landmark)}">`)}
         </div>
@@ -385,6 +479,8 @@
       <button class="btn btn--accent btn--block btn--split" type="submit" id="coSubmit"></button>
     </form>`;
     updateSummary();
+    updateMapUI();
+    if (d.type === 'delivery') mountMap();
   }
 
   function globalError() {
@@ -423,6 +519,7 @@
     if (f.name === 'type') {
       el.coBody.querySelector('.when-delivery').hidden = f.value === 'pickup';
       el.coBody.querySelector('.pickup-note').hidden = f.value !== 'pickup';
+      if (f.value === 'delivery' && !mapInst) mountMap();
     }
     if (f.name === 'when') el.coBody.querySelector('.when-later').hidden = f.value !== 'later';
     if (f.getAttribute('aria-invalid') === 'true') {
@@ -443,9 +540,11 @@
     const errs = {};
     if (!d.name.trim()) errs.name = t('err.required');
     if (phoneDigits(d.phone).length !== 9) errs.phone = t('err.phone');
+    // Xarita yuklanmasa (internet sekin, bloklangan) pin talab qilinmaydi: matnli manzil yetarli
+    if (d.type === 'delivery' && MAPCFG.requirePin !== false && mapState !== 'failed' && !d.location) errs.location = t('err.location');
     if (d.type === 'delivery' && !d.address.trim()) errs.address = t('err.required');
     if (d.when === 'later' && !d.time) errs.time = t('err.time');
-    ['name', 'phone', 'address', 'time'].forEach((k) => {
+    ['name', 'phone', 'location', 'address', 'time'].forEach((k) => {
       const input = el.coBody.querySelector(`#f-${k}`);
       const p = el.coBody.querySelector(`#e-${k}`);
       if (!input || !p) return;
@@ -475,7 +574,12 @@
     if (co.busy) return;
     const errs = validate();
     const first = Object.keys(errs)[0];
-    if (first) { el.coBody.querySelector(`#f-${first}`).focus(); return; }
+    if (first) {
+      const bad = el.coBody.querySelector(`#f-${first}`);
+      bad.focus({ preventScroll: true });
+      bad.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+      return;
+    }
     const gErr = globalError();
     if (gErr) { updateSummary(); el.coBody.querySelector('#coErr').scrollIntoView({ block: 'center' }); return; }
 
@@ -528,6 +632,7 @@
       type: d.type,
       address: d.type === 'delivery' ? d.address.trim() : '',
       landmark: d.type === 'delivery' ? d.landmark.trim() : '',
+      location: d.type === 'delivery' && d.location ? { lat: d.location.lat, lng: d.location.lng } : null,
       when: d.when,
       time: d.when === 'later' ? d.time : '',
       payment: d.payment,
@@ -766,6 +871,7 @@
   }
 
   function renderModal() {
+    unmountMap();
     if (co.view === 'pay' && co.draft) renderPay();
     else if (co.view === 'done') renderDone();
     else { co.view = 'form'; renderForm(); }
@@ -786,6 +892,7 @@
   function closeModal() { if (el.modal.open) el.modal.close(); }
 
   el.modal.addEventListener('close', () => {
+    unmountMap();
     if (el.drawer.hidden) document.body.classList.remove('is-locked');
     if (co.view === 'pay' && !co.busy) co.view = 'form';
   });
