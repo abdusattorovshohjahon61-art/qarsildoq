@@ -4,6 +4,8 @@
 */
 window.QD_CONFIG = {
   brand: 'Qarsildoq',
+  // Server bilan ishlaydigan asosiy sayt manzili. Yozilsa, GitHub Pages'dagi nusxa shu manzilga o‘tkazadi.
+  liveUrl: '',
   phone: '+998 71 000 00 00',          // o‘zingizning raqamingizni yozing
   phoneHref: '+998710000000',
   hours: '10:00–03:00',

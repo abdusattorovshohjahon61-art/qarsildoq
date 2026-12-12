@@ -90,11 +90,33 @@ Xarita OpenStreetMap asosida ishlaydi, kalit yoki to‘lov kerak emas.
 - Bitta manzildan 10 daqiqada 10 tadan ortiq buyurtma qabul qilinmaydi (spamdan himoya).
 - Guruhdagi tugmalar faqat `TELEGRAM_CHAT_ID` dagi guruhdan ishlaydi.
 
-## Internetga chiqarish
+## Internetga chiqarish (Render, bepul)
 
-Mijozlar saytga kira olishi uchun server internetda turishi kerak (VPS yoki Node.js hosting).
-`.env` da `HOST=0.0.0.0` qiling, domen ulang va HTTPS yoqing (masalan, Caddy yoki nginx orqali).
-Bot internetga o‘zi ulanadi (webhook shart emas).
+Repozitoriyda `render.yaml` bor, Render hammasini shu fayldan o‘zi sozlaydi.
+
+1. [render.com](https://render.com) ga **GitHub orqali** kiring.
+2. **New → Blueprint** ni bosing va `qarsildoq` repozitoriyini tanlang.
+3. Render uchta qiymatni so‘raydi:
+   - `TELEGRAM_BOT_TOKEN`: @BotFather bergan token;
+   - `ADMIN_PASSWORD`: admin panel uchun o‘zingiz o‘ylagan parol;
+   - `TELEGRAM_CHAT_ID`: hozircha bo‘sh qoldiring.
+4. **Apply** ni bosing. 2–3 daqiqada sayt `https://qarsildoq....onrender.com` manzilida ochiladi.
+5. Botni guruhga qo‘shing (yoki botning o‘zida **Start** ni bosing) va `/id` deb yozing.
+   Bot bergan raqamni Render'da **Environment → TELEGRAM_CHAT_ID** ga yozib, **Save** bosing.
+6. Saytdan sinov buyurtma bering, u Telegramga kelishi kerak.
+
+Render'da Telegram **webhook** rejimida ishlaydi: tugma bosilganda Telegram serverni o‘zi chaqiradi.
+Shuning uchun bitta botni bir vaqtda kompyuterda (`node server.js`) va Render'da ishlatmang.
+
+**Bepul tarif cheklovlari:**
+- Server 15 daqiqa so‘rovsiz qolsa uxlaydi. `KEEP_AWAKE=1` uni har 10 daqiqada uyg‘otib turadi.
+  Oyiga 750 bepul soat bitta server uchun yetadi.
+- Disk vaqtinchalik: kodni yangilaganda yoki server qayta ishga tushganda admin paneldagi buyurtmalar
+  tarixi tozalanadi. Telegramdagi xabarlar esa qoladi. Tarixni saqlash uchun Render'ning pullik
+  tarifi va diski (Disk, `/opt/render/project/src/data`) kerak.
+
+Boshqa hosting yoki VPS'da `.env` ga `HOST=0.0.0.0`, `PUBLIC_URL=https://sizning-domen` yozing
+va HTTPS yoqing (masalan, Caddy yoki nginx orqali).
 
 ## Sozlash
 
@@ -104,7 +126,8 @@ Bot internetga o‘zi ulanadi (webhook shart emas).
 | `js/menu.js` | Taomlar, narxlar, tavsiflar (3 tilda) |
 | `js/i18n.js` | Saytdagi matnlar (3 tilda) |
 | `css/style.css` | Ranglar va dizayn |
-| `.env` | Telegram token, guruh ID, admin paroli |
+| `.env` | Telegram token, guruh ID, admin paroli (Render'da: Environment bo‘limi) |
+| `render.yaml` | Render sozlamalari |
 
 Menyu yoki narx o‘zgarsa, serverni qayta ishga tushirish shart emas: yangi buyurtmada o‘zi o‘qiydi.
 

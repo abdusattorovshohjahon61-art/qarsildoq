@@ -1,0 +1,29 @@
+# Render uchun sozlama (Blueprint). Render.com → New → Blueprint → shu repozitoriyni tanlang.
+# Maxfiy qiymatlarni (bot tokeni, parol) Render o‘zi so‘raydi, ular bu faylga yozilmaydi.
+services:
+  - type: web
+    name: qarsildoq
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: TIMEZONE
+        value: Asia/Tashkent
+      - key: TELEGRAM_LANG
+        value: uz
+      - key: KEEP_AWAKE
+        value: "1"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

@@ -1,4 +1,13 @@
 /* Sayt va admin panel uchun umumiy yordamchilar: til, mavzu, narx formati, buyurtmalar. */
+
+// GitHub Pages'dagi demo nusxadan haqiqiy (server bilan ishlaydigan) saytga o‘tkazish
+(() => {
+  const live = String((window.QD_CONFIG && window.QD_CONFIG.liveUrl) || '').replace(/\/+$/, '');
+  if (!/^https:\/\//.test(live) || !/\.github\.io$/.test(location.hostname)) return;
+  const page = /admin\.html$/.test(location.pathname) ? '/admin.html' : '/';
+  location.replace(live + page + location.search + location.hash);
+})();
+
 window.QD = (() => {
   'use strict';
   const I18N = window.QD_I18N;

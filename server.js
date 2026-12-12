@@ -33,6 +33,20 @@ const TG = {
 };
 const tgReady = () => Boolean(TG.token && TG.chatId);
 
+/*
+  Internetdagi manzil (masalan, https://qarsildoq.onrender.com).
+  Render uni RENDER_EXTERNAL_URL orqali o‘zi beradi.
+  Manzil bo‘lsa Telegram webhook rejimida ishlaydi: Telegram tugma bosilganini serverga o‘zi yuboradi
+  (server uxlab qolgan bo‘lsa ham uyg‘otadi). Kompyuterda esa polling rejimi ishlatiladi.
+*/
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
+const TG_MODE = ['webhook', 'polling'].includes(process.env.TELEGRAM_MODE)
+  ? process.env.TELEGRAM_MODE
+  : (PUBLIC_URL.startsWith('https://') ? 'webhook' : 'polling');
+const hookSecret = () => crypto.createHash('sha256').update('qarsildoq-webhook:' + TG.token).digest('hex');
+const hookPath = () => '/api/telegram/' + hookSecret().slice(0, 32);
+const hookHeader = () => hookSecret().slice(32);
+
 const DATA_DIR = path.join(ROOT, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'orders.json');
 const STATUSES = ['new', 'cooking', 'onway', 'ready', 'done', 'cancelled'];
@@ -115,7 +129,15 @@ function save() {
   fs.writeFileSync(tmp, JSON.stringify(orders, null, 1));
   fs.renameSync(tmp, DATA_FILE);
 }
-const nextId = () => orders.reduce((m, o) => Math.max(m, o.id), 1000) + 1;
+/*
+  Bepul hostingda disk vaqtinchalik: server yangilanganda data/orders.json tozalanadi.
+  Shunda buyurtma raqamlari #1001 dan qayta boshlanib, Telegramdagi eski raqamlar bilan
+  aralashib ketmasligi uchun raqam vaqtdan boshlanadi (2026-yildan beri o‘tgan daqiqalar).
+*/
+const ID_FLOOR = !orders.length && PUBLIC_URL
+  ? Math.max(1000, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000))
+  : 1000;
+const nextId = () => orders.reduce((m, o) => Math.max(m, o.id), ID_FLOOR) + 1;
 const findOrder = (id) => orders.find((o) => o.id === id);
 
 function publicOrder(o) {
@@ -239,8 +261,8 @@ const TGS = {
     asap: 'Imkon qadar tez', at: 'Soat {time} ga', comment: 'Izoh', total: 'Jami', status: 'Holat',
     paid: 'to‘langan', paidDemo: 'to‘langan (DEMO: pul yechilmagan)', pending: 'to‘lov tasdig‘i kutilmoqda',
     due: 'qabul qilishda to‘lanadi', markPaid: '💰 To‘landi', cancel: '✖️ Bekor qilish', by: '{name} o‘zgartirdi',
-    chatId: 'Bu chatning ID raqami: {id}\n\n.env fayliga shunday yozing:\nTELEGRAM_CHAT_ID={id}\n\nKeyin serverni qayta ishga tushiring.',
-    done: 'Holat: {status}', notAllowed: 'Bu chatdan boshqarish mumkin emas', notFound: 'Buyurtma topilmadi', admin: 'Admin panel',
+    chatId: 'Bu chatning ID raqami: {id}\n\nUni Render’dagi Environment bo‘limiga (yoki kompyuterdagi .env fayliga) shunday yozing:\nTELEGRAM_CHAT_ID={id}\n\nSaqlang, server o‘zi qayta ishga tushadi.',
+    done: 'Holat: {status}', notAllowed: 'Bu chatdan boshqarish mumkin emas', notFound: 'Buyurtma serverda topilmadi (server yangilangan bo‘lishi mumkin)', admin: 'Admin panel',
     onMap: 'Xaritada', yandex: '🗺 Yandex xarita', google: '🧭 Google Maps',
     noPin: '⚠️ Xaritada belgilanmagan: mijozga qo‘ng‘iroq qilib aniqlang'
   },
@@ -249,8 +271,8 @@ const TGS = {
     asap: 'Как можно скорее', at: 'К {time}', comment: 'Комментарий', total: 'Итого', status: 'Статус',
     paid: 'оплачен', paidDemo: 'оплачен (ДЕМО: деньги не списаны)', pending: 'ждём подтверждения оплаты',
     due: 'оплата при получении', markPaid: '💰 Оплачен', cancel: '✖️ Отменить', by: 'изменил(а) {name}',
-    chatId: 'ID этого чата: {id}\n\nДобавьте в файл .env строку:\nTELEGRAM_CHAT_ID={id}\n\nи перезапустите сервер.',
-    done: 'Статус: {status}', notAllowed: 'Из этого чата управлять нельзя', notFound: 'Заказ не найден', admin: 'Панель заказов',
+    chatId: 'ID этого чата: {id}\n\nДобавьте в раздел Environment на Render (или в файл .env на компьютере):\nTELEGRAM_CHAT_ID={id}\n\nСохраните, сервер перезапустится сам.',
+    done: 'Статус: {status}', notAllowed: 'Из этого чата управлять нельзя', notFound: 'Заказ не найден на сервере (возможно, сервер обновлялся)', admin: 'Панель заказов',
     onMap: 'На карте', yandex: '🗺 Яндекс Карты', google: '🧭 Google Maps',
     noPin: '⚠️ Точка на карте не отмечена: уточните у клиента по телефону'
   },
@@ -259,8 +281,8 @@ const TGS = {
     asap: 'As soon as possible', at: 'At {time}', comment: 'Note', total: 'Total', status: 'Status',
     paid: 'paid', paidDemo: 'paid (DEMO: no money charged)', pending: 'awaiting payment confirmation',
     due: 'pay on receipt', markPaid: '💰 Paid', cancel: '✖️ Cancel', by: 'changed by {name}',
-    chatId: 'This chat ID is {id}\n\nAdd this line to your .env file:\nTELEGRAM_CHAT_ID={id}\n\nthen restart the server.',
-    done: 'Status: {status}', notAllowed: 'This chat can’t manage orders', notFound: 'Order not found', admin: 'Orders panel',
+    chatId: 'This chat ID is {id}\n\nAdd it in the Environment section on Render (or to the .env file on your computer):\nTELEGRAM_CHAT_ID={id}\n\nSave it and the server restarts by itself.',
+    done: 'Status: {status}', notAllowed: 'This chat can’t manage orders', notFound: 'Order not found on the server (it may have restarted)', admin: 'Orders panel',
     onMap: 'On the map', yandex: '🗺 Yandex Maps', google: '🧭 Google Maps',
     noPin: '⚠️ No map pin: call the customer to confirm the address'
   }
@@ -450,6 +472,43 @@ async function handleUpdate(u) {
   }
 }
 
+// Webhook rejimi: Telegram yangiliklarni o‘zi serverga yuboradi
+async function startWebhook() {
+  try {
+    const me = await tg('getMe');
+    console.log(`Telegram bot: @${me.username}`);
+    await tg('setWebhook', {
+      url: PUBLIC_URL + hookPath(),
+      secret_token: hookHeader(),
+      allowed_updates: ['message', 'callback_query'],
+      drop_pending_updates: false
+    });
+    console.log('Telegram: webhook rejimi yoqildi.');
+  } catch (e) {
+    if (e.code === 401 || e.code === 404) {
+      console.error('Telegram: token noto‘g‘ri. TELEGRAM_BOT_TOKEN ni tekshiring.');
+      return;
+    }
+    console.error('Telegram webhookni o‘rnatib bo‘lmadi, 30 soniyadan so‘ng qayta urinadi:', e.message);
+    setTimeout(startWebhook, 30000).unref();
+  }
+}
+
+async function handleWebhook(req, res) {
+  const given = Buffer.from(String(req.headers['x-telegram-bot-api-secret-token'] || ''));
+  const real = Buffer.from(hookHeader());
+  if (given.length !== real.length || !crypto.timingSafeEqual(given, real)) throw new HttpError(401, 'bad_secret');
+  const update = await readJson(req, 256 * 1024);
+  sendJson(res, 200, { ok: true });
+  handleUpdate(update).catch((e) => console.error('Telegram xabarini qayta ishlashda xato:', e.message));
+}
+
+function startTelegram() {
+  if (!TG.token) return;
+  if (TG_MODE === 'webhook') startWebhook();
+  else pollTelegram();
+}
+
 async function pollTelegram() {
   if (!TG.token) return;
   let offset = 0;
@@ -539,6 +598,10 @@ async function handleApi(req, res, url) {
   const p = url.pathname;
   const method = req.method;
 
+  if (TG_MODE === 'webhook' && TG.token && method === 'POST' && p === hookPath()) {
+    return handleWebhook(req, res);
+  }
+
   if (p === '/api/health' && method === 'GET') {
     return sendJson(res, 200, { ok: true, telegram: tgReady() });
   }
@@ -624,6 +687,18 @@ server.listen(PORT, HOST, () => {
   if (!TG.token) console.log('Telegram: ulanmagan (.env da TELEGRAM_BOT_TOKEN yo‘q). Buyurtmalar faqat admin panelda ko‘rinadi.');
   else if (!TG.chatId) console.log('Telegram: chat ID yo‘q. Botni guruhga qo‘shing va guruhga /id deb yozing.');
   else console.log(`Telegram: buyurtmalar ${TG.chatId} chatiga yuboriladi.`);
+  if (PUBLIC_URL) console.log(`Internetdagi manzil: ${PUBLIC_URL}`);
   console.log('');
-  pollTelegram();
+  startTelegram();
 });
+
+/*
+  Bepul Render 15 daqiqa so‘rov bo‘lmasa serverni uxlatadi.
+  KEEP_AWAKE=1 bo‘lsa server har 10 daqiqada o‘z manziliga murojaat qilib, uyg‘oq turadi
+  (oyiga 750 bepul soat bitta server uchun yetadi).
+*/
+if (process.env.KEEP_AWAKE === '1' && PUBLIC_URL) {
+  setInterval(() => {
+    fetch(PUBLIC_URL + '/api/health', { signal: AbortSignal.timeout(20000) }).catch(() => {});
+  }, 10 * 60 * 1000).unref();
+}
